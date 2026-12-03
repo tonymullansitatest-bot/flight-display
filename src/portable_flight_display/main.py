@@ -12,7 +12,7 @@ from portable_flight_display.location.service import LocationService
 def main():
     parser = argparse.ArgumentParser(description="Portable Flight Display")
     parser.add_argument("--config", default="config/config.yaml")
-    parser.add_argument("--display", choices=["desktop", "led", "console"])
+    parser.add_argument("--display", choices=["desktop", "led", "emulator", "console"])
     parser.add_argument("--mock", action="store_true", help="Force mock flight data")
     args = parser.parse_args()
 

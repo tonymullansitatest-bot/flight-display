@@ -3,7 +3,7 @@ application:
   log_level: INFO
 
 location:
-  provider: gpsd                 # gpsd | manual
+  provider: manual                 # gpsd | manual
   latitude: 54.815839              # Dublin example; used by manual provider
   longitude: -7.834284
   altitude_m: null
@@ -12,9 +12,9 @@ location:
   stale_after_seconds: 60
 
 flight_provider:
-  provider: flightaware         # mock | flightaware | airplanes_live | adsb_lol | local_adsb
+  provider: adsb_lol         # mock | flightaware | airplanes_live | adsb_lol | local_adsb
   base_url: https://aeroapi.flightaware.com/aeroapi
-  request_timeout_seconds: 12
+  request_timeout_seconds: 30
   max_pages: 1
   max_results: 15
   enrich_operator_names: true  # FlightAware-only; each distinct operator may incur an extra API request
@@ -24,10 +24,10 @@ flight_provider:
   local_adsb_aircraft_json_path: /run/readsb/aircraft.json
 
 polling:
-  interval_seconds: 5            # Local receiver; 5 seconds is a sensible starting point
+  interval_seconds: 50            # Local receiver; 5 seconds is a sensible starting point
 
 detection:
-  search_radius_km: 50
+  search_radius_km: 100
   overhead_radius_km: 5
   max_position_age_seconds: 120
   minimum_altitude_ft: 500

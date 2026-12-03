@@ -154,6 +154,26 @@ altitude, speed, track, squawk and vertical rate are mapped when available.
 The community-provider poll interval should remain within the provider limits; the local readsb provider can use a shorter five-second polling interval. HTTP 429 responses are surfaced with any `Retry-After`
 header; the application does not automatically hammer the service with retries.
 
+#### Connection timeouts
+
+`ConnectTimeout` means the connection (including the TLS handshake) did not finish within
+`flight_provider.request_timeout_seconds` (12 seconds by default). It is not an API-key or
+aircraft-mapping error. The application reports the failure and tries again on the next poll.
+Check the provider's availability and local VPN, proxy or firewall rules. A larger timeout
+(for example, 30 seconds) may help a slow connection, but cannot fix a blocked or unavailable
+endpoint.
+
+On Windows, check connectivity without sending your configured location:
+
+```powershell
+curl.exe --head --connect-timeout 12 --max-time 15 https://api.adsb.lol/v2
+```
+
+An HTTP response, even 403 or 404 for this base path, means the HTTPS connection completed;
+it does not prove that the aircraft API is usable. If the endpoint remains unreachable,
+select another community provider in `flight_provider.provider`, subject to its access
+requirements, or run with `--mock` for an offline demonstration.
+
 Do not commit `.env`, API keys, GPS logs or local database files.
 
 ## Overhead semantics
