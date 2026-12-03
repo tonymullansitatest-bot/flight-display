@@ -8,3 +8,6 @@ data/*.db
 build/
 dist/
 *.egg-info/
+
+# RGBMatrixEmulator runtime configuration
+emulator_config.json

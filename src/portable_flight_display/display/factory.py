@@ -13,7 +13,6 @@ def create_display(settings: DisplaySettings, display_type: str | None = None):
             rows=settings.led_rows, cols=settings.led_cols,
             chain_length=settings.led_chain_length,
             parallel=settings.led_parallel, brightness=settings.led_brightness,
-            font_path=settings.led_font_path,
         )
     if selected == "led":
         return LedMatrixDisplay(

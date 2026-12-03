@@ -48,7 +48,15 @@ def main():
                 await service.close()
         asyncio.run(run_console())
     else:
-        asyncio.run(ApplicationController(settings, display_type, args.mock).run())
+        controller = ApplicationController(settings, display_type, args.mock)
+        if display_type == "emulator":
+            # RGBMatrixEmulator starts a Tornado browser-server thread. Initialise
+            # it before asyncio.run() so that thread does not capture the app's
+            # already-running asyncio event loop (Windows Proactor loop conflict).
+            controller.display.initialise()
+            asyncio.run(controller.run(display_initialised=True))
+        else:
+            asyncio.run(controller.run())
 
 
 if __name__ == "__main__":

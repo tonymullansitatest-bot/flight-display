@@ -12,7 +12,7 @@ PySide6 desktop UI or a 64x32 RGB LED matrix attached to a Raspberry Pi 4.
 - Geographic airborne-flight search using AeroAPI `GET /flights/search` and its simplified `-latlong` query syntax.
 - GPSD and manual location providers.
 - SQLite snapshot persistence.
-- Console, PySide6 desktop and RGB matrix display adapters.
+- Console, PySide6 desktop, RGBMatrixEmulator and physical RGB matrix display adapters.
 - Configuration, logging, unit tests and Raspberry Pi systemd example.
 
 ## Important FlightAware integration note
@@ -55,7 +55,7 @@ local processor performs exact radius and freshness checks.
 py -3.12 -m venv .venv
 .venv\\Scripts\\Activate.ps1
 python -m pip install --upgrade pip
-pip install -e ".[desktop,dev]"
+pip install -e ".[desktop,emulator,dev]"
 Copy-Item .env.example .env
 ```
 
@@ -65,6 +65,8 @@ Run:
 
 ```powershell
 pfd --config config/config.yaml --display desktop
+# virtual 64x32 LED matrix (browser at http://localhost:8888)
+pfd --config config/config.yaml --display emulator
 # or
 python -m portable_flight_display.main --config config/config.yaml --display console
 ```
@@ -130,6 +132,14 @@ export PFD_PROVIDER=flightaware
 export FLIGHTAWARE_API_KEY="..."
 ```
 
+### RGBMatrixEmulator display
+
+Install with `pip install -e ".[emulator]"` and run `pfd --config config/config.yaml --display emulator`.
+The emulator renders with Pillow, so it does not depend on the Raspberry Pi-only BDF font path used by
+the physical LED backend. On Windows, the emulator is initialised before the application asyncio loop
+starts; this keeps the browser adapter's Tornado server thread from trying to run the application's
+already-running event loop. The browser display normally listens on `http://localhost:8888/`.
+
 ### Local RTL-SDR / readsb provider
 
 Set `flight_provider.provider: local_adsb`. The provider reads the local readsb file at `flight_provider.local_adsb_aircraft_json_path` (default `/run/readsb/aircraft.json`). readsb writes this JSON file periodically; its `aircraft` array is mapped into the common `Aircraft` model. This is a direct local file read: it needs no API key, internet connection, or exposed network port. The application applies its existing Haversine radius and overhead processing after loading the current readsb aircraft list. The default polling interval for the local receiver is five seconds.
@@ -154,26 +164,6 @@ altitude, speed, track, squawk and vertical rate are mapped when available.
 The community-provider poll interval should remain within the provider limits; the local readsb provider can use a shorter five-second polling interval. HTTP 429 responses are surfaced with any `Retry-After`
 header; the application does not automatically hammer the service with retries.
 
-#### Connection timeouts
-
-`ConnectTimeout` means the connection (including the TLS handshake) did not finish within
-`flight_provider.request_timeout_seconds` (12 seconds by default). It is not an API-key or
-aircraft-mapping error. The application reports the failure and tries again on the next poll.
-Check the provider's availability and local VPN, proxy or firewall rules. A larger timeout
-(for example, 30 seconds) may help a slow connection, but cannot fix a blocked or unavailable
-endpoint.
-
-On Windows, check connectivity without sending your configured location:
-
-```powershell
-curl.exe --head --connect-timeout 12 --max-time 15 https://api.adsb.lol/v2
-```
-
-An HTTP response, even 403 or 404 for this base path, means the HTTPS connection completed;
-it does not prove that the aircraft API is usable. If the endpoint remains unreachable,
-select another community provider in `flight_provider.provider`, subject to its access
-requirements, or run with `--mock` for an offline demonstration.
-
 Do not commit `.env`, API keys, GPS logs or local database files.
 
 ## Overhead semantics
@@ -196,7 +186,7 @@ Tests use mock data and do not require a FlightAware key, GPS receiver, GUI or L
 ## CLI options
 
 ```text
-pfd --config config/config.yaml --display desktop|led|console --mock
+pfd --config config/config.yaml --display desktop|led|emulator|console --mock
 ```
 
 `--mock` forces the mock provider regardless of the configured live provider.

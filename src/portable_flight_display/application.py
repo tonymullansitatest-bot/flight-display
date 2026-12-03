@@ -15,8 +15,9 @@ class ApplicationController:
         self.display_type = display_type or settings.display.type
         self.display = create_display(settings.display, self.display_type)
 
-    async def run(self):
-        self.display.initialise()
+    async def run(self, display_initialised: bool = False):
+        if not display_initialised:
+            self.display.initialise()
         try:
             while True:
                 try:
