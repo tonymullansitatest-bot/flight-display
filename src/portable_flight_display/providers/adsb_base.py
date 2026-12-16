@@ -9,6 +9,7 @@ import httpx
 
 from portable_flight_display.core.models import Aircraft, Location
 from portable_flight_display.providers.base import FlightDataProvider
+import asyncio
 
 
 class ADSBProviderError(RuntimeError):
@@ -119,28 +120,68 @@ class ADSBPointProvider(FlightDataProvider):
         except (TypeError, ValueError, OverflowError):
             return None
 
+    
+    
     async def _get(self, path: str) -> list[Aircraft]:
-        try:
-            response = await self.client.get(path)
-            if response.status_code == 429:
-                retry_after = response.headers.get("Retry-After", "not supplied")
-                raise ADSBProviderError(
-                    f"{self.name} rate limit reached (Retry-After: {retry_after})"
-                )
-            response.raise_for_status()
-            payload = response.json()
-        except httpx.HTTPStatusError as exc:
-            raise ADSBProviderError(
-                f"{self.name} returned HTTP {exc.response.status_code}: "
-                f"{exc.response.text[:300]}"
-            ) from exc
-        except httpx.HTTPError as exc:
-            raise ADSBProviderError(f"{self.name} request failed: {exc}") from exc
-        except ValueError as exc:
-            raise ADSBProviderError(f"{self.name} returned invalid JSON") from exc
+        max_attempts = 3
 
-        rows = (payload.get("ac") or payload.get("aircraft") or []) if isinstance(payload, dict) else []
-        return [aircraft for row in rows if (aircraft := self.map_aircraft(row)) is not None]
+        for attempt in range(max_attempts):
+            try:
+                response = await self.client.get(path)
+
+                if response.status_code == 429:
+                    retry_after = response.headers.get("Retry-After", "not supplied")
+                    raise ADSBProviderError(
+                        f"{self.name} rate limit reached "
+                        f"(Retry-After: {retry_after})"
+                    )
+
+                if response.status_code >= 500:
+                    response.raise_for_status()
+
+                response.raise_for_status()
+                payload = response.json()
+                break
+
+            except ADSBProviderError:
+                raise
+
+            except httpx.HTTPStatusError as exc:
+                if exc.response.status_code < 500 or attempt == max_attempts - 1:
+                    raise ADSBProviderError(
+                        f"{self.name} returned HTTP {exc.response.status_code}: "
+                        f"{exc.response.text[:300]}"
+                    ) from exc
+
+                delay = 2 ** attempt
+                await asyncio.sleep(delay)
+
+            except httpx.TransportError as exc:
+                if attempt == max_attempts - 1:
+                    raise ADSBProviderError(
+                        f"{self.name} request failed after "
+                        f"{max_attempts} attempts: {exc}"
+                    ) from exc
+
+                delay = 2 ** attempt
+                await asyncio.sleep(delay)
+
+            except ValueError as exc:
+                raise ADSBProviderError(
+                    f"{self.name} returned invalid JSON"
+                ) from exc
+
+        rows = (
+            (payload.get("ac") or payload.get("aircraft") or [])
+            if isinstance(payload, dict)
+            else []
+        )
+
+        return [
+            aircraft
+            for row in rows
+            if (aircraft := self.map_aircraft(row)) is not None
+        ]
 
     async def close(self) -> None:
         await self.client.aclose()

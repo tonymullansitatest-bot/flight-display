@@ -1,5 +1,6 @@
 import json
 import sqlite3
+import os
 from pathlib import Path
 from portable_flight_display.core.models import FlightSnapshot
 
@@ -11,6 +12,7 @@ class SQLiteFlightRepository:
         self._initialise()
 
     def _connect(self):
+
         return sqlite3.connect(self.path)
 
     def _initialise(self):
