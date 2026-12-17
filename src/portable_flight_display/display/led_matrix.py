@@ -4,6 +4,7 @@ import time
 
 from portable_flight_display.core.models import FlightSnapshot
 from portable_flight_display.display.base import DisplayInterface
+from datetime import datetime
 
 
 class LedMatrixDisplay(DisplayInterface):
@@ -136,10 +137,11 @@ class LedMatrixDisplay(DisplayInterface):
         )
 
         count = len(aircraft)
+        current_time = datetime.now().strftime("%H:%M")
 
         # Header
         self.graphics.DrawText(
-            self.canvas, self.font, 1, 7, cyan, "PFD"
+            self.canvas, self.font, 1, 7, cyan, current_time
         )
 
         if count:
