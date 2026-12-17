@@ -150,7 +150,7 @@ class LedMatrixDisplay(DisplayInterface):
             self.graphics.DrawText(
                 self.canvas,
                 self.font,
-                24,
+                25,
                 7,
                 cyan,
                 f"{current_page}/{total_pages}",
@@ -161,7 +161,7 @@ class LedMatrixDisplay(DisplayInterface):
         self.graphics.DrawText(
             self.canvas,
             self.font,
-            40,
+            41,
             7,
             cyan,
             f"AC{count:02d}"[-4:],
