@@ -141,7 +141,7 @@ class LedMatrixDisplay(DisplayInterface):
 
         # Header
         self.graphics.DrawText(
-            self.canvas, self.font, 1, 7, cyan, current_time
+            self.canvas, self.font, 1, 7, green, current_time
         )
 
         if count:
@@ -152,7 +152,7 @@ class LedMatrixDisplay(DisplayInterface):
                 self.font,
                 26,
                 7,
-                cyan,
+                white,
                 f"{current_page}/{total_pages}",
             )
         else:
