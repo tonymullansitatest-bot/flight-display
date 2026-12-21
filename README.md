@@ -108,6 +108,9 @@ Run LED mode:
 sudo .venv/bin/pfd --config config/config.yaml --display led
 ```
 
+Example LED display
+![Image](20261216_132621.jpg)
+
 ## Configuration
 
 Edit `config/config.yaml`. Use `location.provider: manual` to set fixed coordinates, or `gpsd`
